@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	harnessv1 "getpumi.dev/pumi/api/gen/pumi/harness/v1"
+	harnessv1alpha1 "getpumi.dev/pumi/api/gen/pumi/harness/v1alpha1"
 )
 
 // UnenforcedNetwork says why the conformance suite cannot see codex refuse
@@ -84,7 +84,7 @@ type Sandbox struct {
 // off what would reach beyond it, and points codex at the gateway with the
 // invocation token in a header, or, on the sign-in path, at the address in
 // the person's OPENAI_BASE_URL.
-func Args(inv *harnessv1.Invocation, files Files, environ []string) ([]string, error) {
+func Args(inv *harnessv1alpha1.Invocation, files Files, environ []string) ([]string, error) {
 	if inv.GetInput().GetTask() == "" {
 		return nil, fmt.Errorf("%w: it has no task", ErrInvocation)
 	}
@@ -133,7 +133,7 @@ var quiet = []string{
 
 // modelOf returns the model that codex asks for: the model role through the
 // gateway, or the role's model on the sign-in path.
-func modelOf(inv *harnessv1.Invocation) (string, error) {
+func modelOf(inv *harnessv1alpha1.Invocation) (string, error) {
 	if gw := inv.GetGateway(); gw != nil {
 		if err := checkGateway(gw); err != nil {
 			return "", err
@@ -154,7 +154,7 @@ func modelOf(inv *harnessv1.Invocation) (string, error) {
 // holds the key; with a sign-in, codex talks to OpenAI directly and the
 // invocation has no gateway (decision 0240). The error never holds the
 // token.
-func checkGateway(gw *harnessv1.Gateway) error {
+func checkGateway(gw *harnessv1alpha1.Gateway) error {
 	u, err := url.Parse(gw.GetBaseUrl())
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return fmt.Errorf("%w: the model gateway's base URL %q is not an http or https URL", ErrInvocation, gw.GetBaseUrl())
@@ -182,7 +182,7 @@ func checkGateway(gw *harnessv1.Gateway) error {
 // is not in codex's arguments, and holds no key. Codex sends no call again
 // by itself; the gateway retries once (decision 0233), and a limit is not
 // waited out (decision 0249).
-func gatewayConfig(gw *harnessv1.Gateway) []string {
+func gatewayConfig(gw *harnessv1alpha1.Gateway) []string {
 	base := strings.TrimSuffix(gw.GetBaseUrl(), "/") + "/v1"
 	provider := "{name=" + tomlString("Pumi model gateway") +
 		",base_url=" + tomlString(base) +
@@ -227,7 +227,7 @@ func hookConfig(command string) string {
 //   - Codex's shell tool is offered when the list has the kind that runs
 //     commands, or the edit kind, because with a model that codex has no
 //     metadata for its edits are apply_patch commands.
-func Translate(caps *harnessv1.Capabilities, sandbox Sandbox) []string {
+func Translate(caps *harnessv1alpha1.Capabilities, sandbox Sandbox) []string {
 	codexDir := sandbox.Codex
 	p := NewPolicy("", caps)
 	workspace := map[string]string{".": "read"}

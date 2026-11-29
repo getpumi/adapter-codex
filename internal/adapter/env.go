@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	harnessv1 "getpumi.dev/pumi/api/gen/pumi/harness/v1"
+	harnessv1alpha1 "getpumi.dev/pumi/api/gen/pumi/harness/v1alpha1"
 )
 
 // credentials are the variables of the person's own OpenAI credentials and
@@ -43,7 +43,7 @@ const cacheVariable = "XDG_CACHE_HOME"
 // Without a gateway, on the sign-in path, codex keeps the person's own
 // home, sign-in and provider settings and talks to OpenAI directly
 // (decision 0240).
-func Env(environ []string, gw *harnessv1.Gateway, codexHome, cache string) []string {
+func Env(environ []string, gw *harnessv1alpha1.Gateway, codexHome, cache string) []string {
 	cleared := []string{GatewayHeaderVariable}
 	if gw != nil {
 		cleared = append(cleared, credentials...)

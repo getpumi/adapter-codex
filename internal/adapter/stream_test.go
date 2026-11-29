@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	harnessv1 "getpumi.dev/pumi/api/gen/pumi/harness/v1"
+	harnessv1alpha1 "getpumi.dev/pumi/api/gen/pumi/harness/v1alpha1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )
@@ -37,11 +37,11 @@ func TestStream(t *testing.T) {
 		t.Fatalf("the stream passed %q before the turn's line ended", out.String())
 	}
 	s.finish()
-	line := &harnessv1.Line{}
+	line := &harnessv1alpha1.Line{}
 	if err := protojson.Unmarshal(bytes.TrimSuffix(out.Bytes(), []byte("\n")), line); err != nil {
 		t.Fatalf("output %q is not one line: %v", out.String(), err)
 	}
-	want := &harnessv1.UsageFigure{Model: "frontier", InputTokens: 300, FiveMinuteCacheWriteTokens: 100, CacheReadTokens: 600, OutputTokens: 50}
+	want := &harnessv1alpha1.UsageFigure{Model: "frontier", InputTokens: 300, FiveMinuteCacheWriteTokens: 100, CacheReadTokens: 600, OutputTokens: 50}
 	if !proto.Equal(line.GetUsage(), want) {
 		t.Errorf("usage = %v, want %v", line.GetUsage(), want)
 	}

@@ -15,7 +15,7 @@ import (
 	"slices"
 	"strings"
 
-	harnessv1 "getpumi.dev/pumi/api/gen/pumi/harness/v1"
+	harnessv1alpha1 "getpumi.dev/pumi/api/gen/pumi/harness/v1alpha1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )
@@ -39,17 +39,17 @@ type Policy struct {
 }
 
 // NewPolicy returns the policy of a capability list for the workspace ws.
-func NewPolicy(ws string, caps *harnessv1.Capabilities) *Policy {
+func NewPolicy(ws string, caps *harnessv1alpha1.Capabilities) *Policy {
 	p := &Policy{Workspace: ws, WritePaths: caps.GetWritePaths(), Commands: caps.GetCommands()}
 	for _, k := range caps.GetTools() {
 		switch k {
-		case harnessv1.Capabilities_TOOL_KIND_READ:
+		case harnessv1alpha1.Capabilities_TOOL_KIND_READ:
 			p.Read = true
-		case harnessv1.Capabilities_TOOL_KIND_EDIT:
+		case harnessv1alpha1.Capabilities_TOOL_KIND_EDIT:
 			p.Edit = true
-		case harnessv1.Capabilities_TOOL_KIND_RUN_COMMANDS:
+		case harnessv1alpha1.Capabilities_TOOL_KIND_RUN_COMMANDS:
 			p.Run = true
-		case harnessv1.Capabilities_TOOL_KIND_WEB, harnessv1.Capabilities_TOOL_KIND_UNSPECIFIED:
+		case harnessv1alpha1.Capabilities_TOOL_KIND_WEB, harnessv1alpha1.Capabilities_TOOL_KIND_UNSPECIFIED:
 		}
 	}
 	return p
@@ -85,7 +85,7 @@ type toolCall struct {
 // nothing, and the refusals that it records.
 type verdict struct {
 	reason   string
-	refusals []*harnessv1.Refusal
+	refusals []*harnessv1alpha1.Refusal
 }
 
 // Hook is codex's PreToolUse hook. It reads the tool call from stdin and
@@ -176,7 +176,7 @@ func (p *Policy) judge(call toolCall) verdict {
 		if !p.Run || !commandAllowed(p.Commands, in.Command) {
 			return verdict{
 				reason:   "the capability list does not allow the command " + in.Command,
-				refusals: []*harnessv1.Refusal{{Tool: harnessv1.Capabilities_TOOL_KIND_RUN_COMMANDS, Asked: &harnessv1.Refusal_Command{Command: strings.TrimSpace(in.Command)}}},
+				refusals: []*harnessv1alpha1.Refusal{{Tool: harnessv1alpha1.Capabilities_TOOL_KIND_RUN_COMMANDS, Asked: &harnessv1alpha1.Refusal_Command{Command: strings.TrimSpace(in.Command)}}},
 			}
 		}
 		return verdict{}
@@ -184,7 +184,7 @@ func (p *Policy) judge(call toolCall) verdict {
 		if !p.Read {
 			return verdict{
 				reason:   "the capability list does not allow reading files",
-				refusals: []*harnessv1.Refusal{{Tool: harnessv1.Capabilities_TOOL_KIND_READ, Asked: &harnessv1.Refusal_Path{Path: in.Path}}},
+				refusals: []*harnessv1alpha1.Refusal{{Tool: harnessv1alpha1.Capabilities_TOOL_KIND_READ, Asked: &harnessv1alpha1.Refusal_Path{Path: in.Path}}},
 			}
 		}
 		return verdict{}
@@ -200,10 +200,10 @@ func (p *Policy) judgePatch(patch string) verdict {
 	if len(paths) == 0 {
 		return verdict{reason: "the adapter's hook finds no file in the patch"}
 	}
-	var refused []*harnessv1.Refusal
+	var refused []*harnessv1alpha1.Refusal
 	for _, path := range paths {
 		if !p.Edit || !writable(p.WritePaths, p.Workspace, path) {
-			refused = append(refused, &harnessv1.Refusal{Tool: harnessv1.Capabilities_TOOL_KIND_EDIT, Asked: &harnessv1.Refusal_Path{Path: path}})
+			refused = append(refused, &harnessv1alpha1.Refusal{Tool: harnessv1alpha1.Capabilities_TOOL_KIND_EDIT, Asked: &harnessv1alpha1.Refusal_Path{Path: path}})
 		}
 	}
 	if len(refused) == 0 {
@@ -216,7 +216,7 @@ func (p *Policy) judgePatch(patch string) verdict {
 }
 
 // recordRefusals appends refusals to the file, one protojson line each.
-func recordRefusals(file string, refusals []*harnessv1.Refusal) error {
+func recordRefusals(file string, refusals []*harnessv1alpha1.Refusal) error {
 	if file == "" {
 		return errors.New("the policy names no file for refusals")
 	}
@@ -243,7 +243,7 @@ func recordRefusals(file string, refusals []*harnessv1.Refusal) error {
 }
 
 // readRefusals reads the refusals that the hook recorded, each once.
-func readRefusals(file string, log io.Writer) []*harnessv1.Refusal {
+func readRefusals(file string, log io.Writer) []*harnessv1alpha1.Refusal {
 	data, err := readInDir(file)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
@@ -252,16 +252,16 @@ func readRefusals(file string, log io.Writer) []*harnessv1.Refusal {
 		logf(log, "cannot read the refusals of the hook: %v", err)
 		return nil
 	}
-	var out []*harnessv1.Refusal
+	var out []*harnessv1alpha1.Refusal
 	s := bufio.NewScanner(bytes.NewReader(data))
 	s.Buffer(nil, 16<<20)
 	for s.Scan() {
-		r := &harnessv1.Refusal{}
+		r := &harnessv1alpha1.Refusal{}
 		if err := protojson.Unmarshal(s.Bytes(), r); err != nil {
 			logf(log, "a refusal of the hook does not parse: %v", err)
 			continue
 		}
-		if !slices.ContainsFunc(out, func(o *harnessv1.Refusal) bool { return proto.Equal(o, r) }) {
+		if !slices.ContainsFunc(out, func(o *harnessv1alpha1.Refusal) bool { return proto.Equal(o, r) }) {
 			out = append(out, r)
 		}
 	}

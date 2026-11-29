@@ -3,9 +3,9 @@
 
 // Command adapter-codex is the Pumi harness adapter for the Codex CLI
 // (decisions 0158 to 0160 and 0242). The runner starts it in the
-// invocation's workspace and writes one pumi.harness.v1.Invocation as a line
+// invocation's workspace and writes one pumi.harness.v1alpha1.Invocation as a line
 // of protojson to its standard input. It runs codex exec there and writes
-// lines of pumi.harness.v1.Line to its standard output: the usage that codex
+// lines of pumi.harness.v1alpha1.Line to its standard output: the usage that codex
 // reports, then the result. Its standard error is the log. Closing standard
 // input asks it to stop codex; an interrupt or SIGTERM does the same.
 //

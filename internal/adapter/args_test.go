@@ -11,20 +11,20 @@ import (
 	"strings"
 	"testing"
 
-	harnessv1 "getpumi.dev/pumi/api/gen/pumi/harness/v1"
+	harnessv1alpha1 "getpumi.dev/pumi/api/gen/pumi/harness/v1alpha1"
 )
 
-func invocation(caps *harnessv1.Capabilities) *harnessv1.Invocation {
-	return &harnessv1.Invocation{
-		Input:        &harnessv1.Input{Task: "say woof"},
+func invocation(caps *harnessv1alpha1.Capabilities) *harnessv1alpha1.Invocation {
+	return &harnessv1alpha1.Invocation{
+		Input:        &harnessv1alpha1.Input{Task: "say woof"},
 		ModelRole:    "frontier",
 		Model:        "gpt-6.2-sol",
 		Capabilities: caps,
 	}
 }
 
-func gateway() *harnessv1.Gateway {
-	return &harnessv1.Gateway{BaseUrl: "http://127.0.0.1:4100/", Token: "tok-123"}
+func gateway() *harnessv1alpha1.Gateway {
+	return &harnessv1alpha1.Gateway{BaseUrl: "http://127.0.0.1:4100/", Token: "tok-123"}
 }
 
 // configOf returns the values of the -c arguments.
@@ -39,7 +39,7 @@ func configOf(args []string) []string {
 }
 
 func TestArgsSignIn(t *testing.T) {
-	inv := invocation(caps(harnessv1.Capabilities_TOOL_KIND_READ))
+	inv := invocation(caps(harnessv1alpha1.Capabilities_TOOL_KIND_READ))
 	args, err := Args(inv, Files{Hook: "/bin/adapter-codex hook /run/policy.json", Schema: "/run/schema.json", Codex: "/opt/codex"}, []string{"OPENAI_BASE_URL=http://proxy/v1"})
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +71,7 @@ func TestArgsSignIn(t *testing.T) {
 }
 
 func TestArgsGateway(t *testing.T) {
-	inv := invocation(caps(harnessv1.Capabilities_TOOL_KIND_READ))
+	inv := invocation(caps(harnessv1alpha1.Capabilities_TOOL_KIND_READ))
 	inv.Gateway = gateway()
 	args, err := Args(inv, Files{Hook: "hook"}, []string{"OPENAI_BASE_URL=http://proxy/v1"})
 	if err != nil {
@@ -101,14 +101,14 @@ func TestArgsGateway(t *testing.T) {
 }
 
 func TestArgsRefusesInvocation(t *testing.T) {
-	for name, change := range map[string]func(*harnessv1.Invocation){
-		"no task":            func(i *harnessv1.Invocation) { i.Input = nil },
-		"no model":           func(i *harnessv1.Invocation) { i.Model = "" },
-		"no role":            func(i *harnessv1.Invocation) { i.Gateway, i.ModelRole = gateway(), "" },
-		"gateway URL":        func(i *harnessv1.Invocation) { i.Gateway = gateway(); i.Gateway.BaseUrl = "unix:///run/gw" },
-		"keeps sign-in":      func(i *harnessv1.Invocation) { i.Gateway = gateway(); i.Gateway.KeepsSignIn = true },
-		"no token":           func(i *harnessv1.Invocation) { i.Gateway = gateway(); i.Gateway.Token = "" },
-		"token with a space": func(i *harnessv1.Invocation) { i.Gateway = gateway(); i.Gateway.Token = "a b" },
+	for name, change := range map[string]func(*harnessv1alpha1.Invocation){
+		"no task":            func(i *harnessv1alpha1.Invocation) { i.Input = nil },
+		"no model":           func(i *harnessv1alpha1.Invocation) { i.Model = "" },
+		"no role":            func(i *harnessv1alpha1.Invocation) { i.Gateway, i.ModelRole = gateway(), "" },
+		"gateway URL":        func(i *harnessv1alpha1.Invocation) { i.Gateway = gateway(); i.Gateway.BaseUrl = "unix:///run/gw" },
+		"keeps sign-in":      func(i *harnessv1alpha1.Invocation) { i.Gateway = gateway(); i.Gateway.KeepsSignIn = true },
+		"no token":           func(i *harnessv1alpha1.Invocation) { i.Gateway = gateway(); i.Gateway.Token = "" },
+		"token with a space": func(i *harnessv1alpha1.Invocation) { i.Gateway = gateway(); i.Gateway.Token = "a b" },
 	} {
 		t.Run(name, func(t *testing.T) {
 			inv := invocation(caps())
@@ -127,7 +127,7 @@ func TestArgsRefusesInvocation(t *testing.T) {
 // TestTranslateWithoutAnInstallDirectory: with no directory of codex's
 // install, the profile names none.
 func TestTranslateWithoutAnInstallDirectory(t *testing.T) {
-	got := Translate(caps(harnessv1.Capabilities_TOOL_KIND_READ), Sandbox{})
+	got := Translate(caps(harnessv1alpha1.Capabilities_TOOL_KIND_READ), Sandbox{})
 	if want := `permissions.pumi.filesystem={":minimal"="read",":workspace_roots"={"."="read"}}`; got[1] != want {
 		t.Errorf("Translate() profile = %q, want %q", got[1], want)
 	}
@@ -170,12 +170,12 @@ func TestInstallDirectory(t *testing.T) {
 }
 
 func TestTranslate(t *testing.T) {
-	edit, run, read := harnessv1.Capabilities_TOOL_KIND_EDIT, harnessv1.Capabilities_TOOL_KIND_RUN_COMMANDS, harnessv1.Capabilities_TOOL_KIND_READ
+	edit, run, read := harnessv1alpha1.Capabilities_TOOL_KIND_EDIT, harnessv1alpha1.Capabilities_TOOL_KIND_RUN_COMMANDS, harnessv1alpha1.Capabilities_TOOL_KIND_READ
 	profile := func(workspace string) string {
 		return `permissions.pumi.filesystem={":minimal"="read","/opt/codex"="read",":workspace_roots"={` + workspace + `}}`
 	}
 	for name, tc := range map[string]struct {
-		caps  *harnessv1.Capabilities
+		caps  *harnessv1alpha1.Capabilities
 		want  string
 		shell bool
 	}{
@@ -205,7 +205,7 @@ func TestTranslate(t *testing.T) {
 // outside the workspace, and write the run's own cache, and nothing else
 // outside the workspace (decision 0269).
 func TestTranslateLetsCommandsReadTheReadPathsAndWriteTheCache(t *testing.T) {
-	got := Translate(caps(harnessv1.Capabilities_TOOL_KIND_RUN_COMMANDS, "out/**"), Sandbox{
+	got := Translate(caps(harnessv1alpha1.Capabilities_TOOL_KIND_RUN_COMMANDS, "out/**"), Sandbox{
 		Codex: "/opt/codex", ReadPaths: []string{"/home/p/go", "/usr/lib/go"}, Cache: "/tmp/adapter-codex-1/cache",
 	})
 	want := `permissions.pumi.filesystem={":minimal"="read","/opt/codex"="read","/home/p/go"="read","/usr/lib/go"="read",` +
@@ -218,7 +218,7 @@ func TestTranslateLetsCommandsReadTheReadPathsAndWriteTheCache(t *testing.T) {
 // TestArgsPassTheReadPathsAndTheCache: Args gives the sandbox the
 // invocation's read paths and the run's cache.
 func TestArgsPassTheReadPathsAndTheCache(t *testing.T) {
-	inv := invocation(caps(harnessv1.Capabilities_TOOL_KIND_RUN_COMMANDS))
+	inv := invocation(caps(harnessv1alpha1.Capabilities_TOOL_KIND_RUN_COMMANDS))
 	inv.ReadPaths = []string{"/home/p/go"}
 	args, err := Args(inv, Files{Hook: "hook", Codex: "/opt/codex", Cache: "/run/cache"}, nil)
 	if err != nil {
