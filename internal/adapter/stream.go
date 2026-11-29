@@ -9,7 +9,7 @@ import (
 	"io"
 	"sync"
 
-	harnessv1 "getpumi.dev/pumi/api/gen/pumi/harness/v1"
+	harnessv1alpha1 "getpumi.dev/pumi/api/gen/pumi/harness/v1alpha1"
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
@@ -128,7 +128,7 @@ func (s *stream) handle(line []byte) {
 // usage does not split by duration is a 5-minute write, as UsageFigure
 // says.
 func (s *stream) pass(u *codexUsage) {
-	f := &harnessv1.UsageFigure{
+	f := &harnessv1alpha1.UsageFigure{
 		Model:                      s.model,
 		InputTokens:                max(0, u.InputTokens-u.CachedInputTokens-u.CacheWriteInputTokens),
 		FiveMinuteCacheWriteTokens: u.CacheWriteInputTokens,
@@ -139,7 +139,7 @@ func (s *stream) pass(u *codexUsage) {
 	if s.writeErr != nil {
 		return
 	}
-	data, err := protojson.Marshal(&harnessv1.Line{Kind: &harnessv1.Line_Usage{Usage: f}})
+	data, err := protojson.Marshal(&harnessv1alpha1.Line{Kind: &harnessv1alpha1.Line_Usage{Usage: f}})
 	if err == nil {
 		_, err = s.out.Write(append(data, '\n'))
 	}

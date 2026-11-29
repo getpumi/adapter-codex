@@ -11,11 +11,11 @@ import (
 )
 
 // implementationOutput is the bundle that the core's make generate writes
-// for pumi.workflow.v1.ImplementationOutput, the output of the spike
+// for pumi.workflow.v1alpha1.ImplementationOutput, the output of the spike
 // workflow's agent state.
 const implementationOutput = `{
   "$defs": {
-    "pumi.workflow.v1.ImplementationOutput.jsonschema.json": {
+    "pumi.workflow.v1alpha1.ImplementationOutput.jsonschema.json": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "description": "ImplementationOutput is the structured output.",
@@ -26,8 +26,8 @@ const implementationOutput = `{
       "type": "object"
     }
   },
-  "$id": "pumi.workflow.v1.ImplementationOutput.jsonschema.bundle.json",
-  "$ref": "#/$defs/pumi.workflow.v1.ImplementationOutput.jsonschema.json",
+  "$id": "pumi.workflow.v1alpha1.ImplementationOutput.jsonschema.bundle.json",
+  "$ref": "#/$defs/pumi.workflow.v1alpha1.ImplementationOutput.jsonschema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema"
 }`
 
@@ -50,7 +50,7 @@ func TestTheOutputSchemaIsMadeStrict(t *testing.T) {
 	}
 	want := `{
 	  "$defs": {
-	    "pumi.workflow.v1.ImplementationOutput.jsonschema.json": {
+	    "pumi.workflow.v1alpha1.ImplementationOutput.jsonschema.json": {
 	      "additionalProperties": false,
 	      "description": "ImplementationOutput is the structured output.",
 	      "properties": {

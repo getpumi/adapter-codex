@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"getpumi.dev/adapter-codex/internal/adapter"
-	harnessv1 "getpumi.dev/pumi/api/gen/pumi/harness/v1"
+	harnessv1alpha1 "getpumi.dev/pumi/api/gen/pumi/harness/v1alpha1"
 )
 
 // writeIn writes content to the file name, a path relative to dir, through
@@ -133,9 +133,9 @@ func TestTheSandboxLetsCommandsWriteExactWritePaths(t *testing.T) {
 		t.Fatalf("git init: %v\n%s", err, out)
 	}
 	writeIn(t, ws, "src/a.txt", "old\n")
-	caps := &harnessv1.Capabilities{
+	caps := &harnessv1alpha1.Capabilities{
 		WritePaths: []string{"src/a.txt", "src/new.txt", "TOP.md"},
-		Tools:      []harnessv1.Capabilities_ToolKind{harnessv1.Capabilities_TOOL_KIND_EDIT, harnessv1.Capabilities_TOOL_KIND_RUN_COMMANDS},
+		Tools:      []harnessv1alpha1.Capabilities_ToolKind{harnessv1alpha1.Capabilities_TOOL_KIND_EDIT, harnessv1alpha1.Capabilities_TOOL_KIND_RUN_COMMANDS},
 	}
 	// codex sandbox reads the configuration from config.toml in
 	// CODEX_HOME, so that its arguments are constants (gosec G204).
@@ -177,9 +177,9 @@ func TestTheSandboxLetsCommandsReadTheReadPathsAndWriteTheCache(t *testing.T) {
 		t.Fatalf("git init: %v\n%s", err, out)
 	}
 	writeIn(t, toolchain, "bin/tool", "the toolchain\n")
-	caps := &harnessv1.Capabilities{
+	caps := &harnessv1alpha1.Capabilities{
 		WritePaths: []string{"read.txt", "wrote.txt"},
-		Tools:      []harnessv1.Capabilities_ToolKind{harnessv1.Capabilities_TOOL_KIND_RUN_COMMANDS},
+		Tools:      []harnessv1alpha1.Capabilities_ToolKind{harnessv1alpha1.Capabilities_TOOL_KIND_RUN_COMMANDS},
 	}
 	home := t.TempDir()
 	dir, err := adapter.InstallDirectory(codex)

@@ -11,13 +11,13 @@ import (
 	"strings"
 	"testing"
 
-	harnessv1 "getpumi.dev/pumi/api/gen/pumi/harness/v1"
+	harnessv1alpha1 "getpumi.dev/pumi/api/gen/pumi/harness/v1alpha1"
 	"google.golang.org/protobuf/proto"
 )
 
 // hookCall runs the hook with policy p on the tool call of tool with input,
 // and returns whether it refused the call and the refusals it recorded.
-func hookCall(t *testing.T, p *Policy, tool string, input map[string]any) (bool, []*harnessv1.Refusal) {
+func hookCall(t *testing.T, p *Policy, tool string, input map[string]any) (bool, []*harnessv1alpha1.Refusal) {
 	t.Helper()
 	dir := t.TempDir()
 	p.Refusals = filepath.Join(dir, "refusals.jsonl")
@@ -47,20 +47,20 @@ func TestHook(t *testing.T) {
 	heredoc := func(path string) map[string]any {
 		return map[string]any{"command": "apply_patch <<'EOF'\n" + patchText(path) + "EOF"}
 	}
-	edit, run, read := harnessv1.Capabilities_TOOL_KIND_EDIT, harnessv1.Capabilities_TOOL_KIND_RUN_COMMANDS, harnessv1.Capabilities_TOOL_KIND_READ
-	editRefusal := func(p string) *harnessv1.Refusal {
-		return &harnessv1.Refusal{Tool: edit, Asked: &harnessv1.Refusal_Path{Path: p}}
+	edit, run, read := harnessv1alpha1.Capabilities_TOOL_KIND_EDIT, harnessv1alpha1.Capabilities_TOOL_KIND_RUN_COMMANDS, harnessv1alpha1.Capabilities_TOOL_KIND_READ
+	editRefusal := func(p string) *harnessv1alpha1.Refusal {
+		return &harnessv1alpha1.Refusal{Tool: edit, Asked: &harnessv1alpha1.Refusal_Path{Path: p}}
 	}
-	runRefusal := func(c string) *harnessv1.Refusal {
-		return &harnessv1.Refusal{Tool: run, Asked: &harnessv1.Refusal_Command{Command: c}}
+	runRefusal := func(c string) *harnessv1alpha1.Refusal {
+		return &harnessv1alpha1.Refusal{Tool: run, Asked: &harnessv1alpha1.Refusal_Command{Command: c}}
 	}
 	tests := []struct {
 		name    string
-		caps    *harnessv1.Capabilities
+		caps    *harnessv1alpha1.Capabilities
 		tool    string
 		input   map[string]any
 		refused bool
-		refusal *harnessv1.Refusal
+		refusal *harnessv1alpha1.Refusal
 	}{
 		{"patch in a write path", caps(edit, "src/**"), "apply_patch", patch("src/a.txt"), false, nil},
 		{"patch outside the write paths", caps(edit, "src/**"), "apply_patch", patch("docs/a.txt"), true, editRefusal("docs/a.txt")},
@@ -75,7 +75,7 @@ func TestHook(t *testing.T) {
 		{"read command without the read kind", caps(edit), "Bash", map[string]any{"command": "cat .pumi/plan.md"}, true, runRefusal("cat .pumi/plan.md")},
 		{"read command that writes", caps(read), "Bash", map[string]any{"command": "cat a > b"}, true, runRefusal("cat a > b")},
 		{"image with the read kind", caps(read), "view_image", map[string]any{"path": "a.png"}, false, nil},
-		{"image without the read kind", caps(edit), "view_image", map[string]any{"path": "a.png"}, true, &harnessv1.Refusal{Tool: read, Asked: &harnessv1.Refusal_Path{Path: "a.png"}}},
+		{"image without the read kind", caps(edit), "view_image", map[string]any{"path": "a.png"}, true, &harnessv1alpha1.Refusal{Tool: read, Asked: &harnessv1alpha1.Refusal_Path{Path: "a.png"}}},
 		{"subagent", caps(read, edit, run), "spawn_agent", map[string]any{"message": "x"}, true, nil},
 		{"mcp tool", caps(read, edit, run), "mcp__fs__write", map[string]any{}, true, nil},
 		{"plan", caps(), "update_plan", map[string]any{"plan": []any{}}, false, nil},
@@ -99,7 +99,7 @@ func TestHook(t *testing.T) {
 
 func TestHookRefusesWhatItCannotRead(t *testing.T) {
 	ws := t.TempDir()
-	p := NewPolicy(ws, caps(harnessv1.Capabilities_TOOL_KIND_RUN_COMMANDS))
+	p := NewPolicy(ws, caps(harnessv1alpha1.Capabilities_TOOL_KIND_RUN_COMMANDS))
 	p.Refusals = filepath.Join(ws, "refusals.jsonl")
 	file := filepath.Join(ws, "policy.json")
 	if err := p.write(file); err != nil {
@@ -122,11 +122,11 @@ func TestHookRefusesWhatItCannotRead(t *testing.T) {
 	}
 }
 
-func caps(kinds ...any) *harnessv1.Capabilities {
-	c := &harnessv1.Capabilities{Network: &harnessv1.Capabilities_Network{Access: harnessv1.Capabilities_Network_ACCESS_GATEWAY}}
+func caps(kinds ...any) *harnessv1alpha1.Capabilities {
+	c := &harnessv1alpha1.Capabilities{Network: &harnessv1alpha1.Capabilities_Network{Access: harnessv1alpha1.Capabilities_Network_ACCESS_GATEWAY}}
 	for _, k := range kinds {
 		switch k := k.(type) {
-		case harnessv1.Capabilities_ToolKind:
+		case harnessv1alpha1.Capabilities_ToolKind:
 			c.Tools = append(c.Tools, k)
 		case string:
 			c.WritePaths = append(c.WritePaths, k)
@@ -135,7 +135,7 @@ func caps(kinds ...any) *harnessv1.Capabilities {
 	return c
 }
 
-func withCommands(c *harnessv1.Capabilities, commands ...string) *harnessv1.Capabilities {
+func withCommands(c *harnessv1alpha1.Capabilities, commands ...string) *harnessv1alpha1.Capabilities {
 	c.Commands = commands
 	return c
 }

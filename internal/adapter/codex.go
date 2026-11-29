@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	harnessv1 "getpumi.dev/pumi/api/gen/pumi/harness/v1"
+	harnessv1alpha1 "getpumi.dev/pumi/api/gen/pumi/harness/v1alpha1"
 )
 
 // why is why the adapter stopped codex before it ended by itself.
@@ -61,7 +61,7 @@ type runDir struct {
 }
 
 // newRunDir makes the run's directory and writes the policy and the schema.
-func newRunDir(inv *harnessv1.Invocation) (*runDir, error) {
+func newRunDir(inv *harnessv1alpha1.Invocation) (*runDir, error) {
 	dir, err := os.MkdirTemp("", "adapter-codex-")
 	if err != nil {
 		return nil, err
@@ -110,7 +110,7 @@ func shellQuote(s string) string {
 // codex reports to stdout. It stops codex when closed is closed, when ctx
 // ends or when the time budget runs out. It returns an error only when the
 // run's files cannot be made.
-func runCodex(ctx context.Context, cfg Config, inv *harnessv1.Invocation, closed <-chan struct{}, stdout, stderr io.Writer) (*harnessv1.Result, error) {
+func runCodex(ctx context.Context, cfg Config, inv *harnessv1alpha1.Invocation, closed <-chan struct{}, stdout, stderr io.Writer) (*harnessv1alpha1.Result, error) {
 	program := cfg.Codex
 	if program == "" {
 		program = "codex"
@@ -216,7 +216,7 @@ func runCodex(ctx context.Context, cfg Config, inv *harnessv1.Invocation, closed
 // modelName is the model that the usage figures name: the model role
 // through the gateway, which maps it, or the role's model on the sign-in
 // path.
-func modelName(inv *harnessv1.Invocation) string {
+func modelName(inv *harnessv1alpha1.Invocation) string {
 	if inv.GetGateway() != nil {
 		return inv.GetModelRole()
 	}
@@ -262,7 +262,7 @@ func limited(s *stream) bool {
 }
 
 // result builds the result from what codex's events said.
-func result(s *stream, waitErr error, stopped why, inv *harnessv1.Invocation, elapsed time.Duration, stderr io.Writer) *harnessv1.Result {
+func result(s *stream, waitErr error, stopped why, inv *harnessv1alpha1.Invocation, elapsed time.Duration, stderr io.Writer) *harnessv1alpha1.Result {
 	switch {
 	case stopped == stopRequested:
 		logf(stderr, "stopped codex on request")
@@ -272,26 +272,26 @@ func result(s *stream, waitErr error, stopped why, inv *harnessv1.Invocation, el
 		logf(stderr, "codex exited: %v", waitErr)
 	}
 	seconds := int64(math.Ceil(elapsed.Seconds()))
-	res := &harnessv1.Result{Status: harnessv1.Result_STATUS_FAILED, Usage: &harnessv1.Usage{Tokens: s.tokens, Seconds: seconds}}
+	res := &harnessv1alpha1.Result{Status: harnessv1alpha1.Result_STATUS_FAILED, Usage: &harnessv1alpha1.Usage{Tokens: s.tokens, Seconds: seconds}}
 	switch {
 	case stopped == stopRequested:
-		res.Status = harnessv1.Result_STATUS_STOPPED
+		res.Status = harnessv1alpha1.Result_STATUS_STOPPED
 	case limited(s):
 		logf(stderr, "the provider's usage or rate limit refused a call of codex: %s", clip([]byte(s.reason())))
-		res.Status = harnessv1.Result_STATUS_LIMITED
+		res.Status = harnessv1alpha1.Result_STATUS_LIMITED
 	case stopped == timeBudget:
 	case !s.completed:
 		logf(stderr, "codex did not complete its turn: %s", clip([]byte(s.reason())))
 	case waitErr != nil:
 	case inv.GetOutputSchema().GetJsonSchema() == "":
-		res.Status = harnessv1.Result_STATUS_COMPLETED
+		res.Status = harnessv1alpha1.Result_STATUS_COMPLETED
 	default:
 		var output bytes.Buffer
 		if json.Compact(&output, []byte(s.message)) != nil || !bytes.HasPrefix(output.Bytes(), []byte("{")) {
 			logf(stderr, "codex's last message is not a JSON object: %s", clip([]byte(s.message)))
 			break
 		}
-		res.Status, res.Output = harnessv1.Result_STATUS_COMPLETED, output.String()
+		res.Status, res.Output = harnessv1alpha1.Result_STATUS_COMPLETED, output.String()
 	}
 	return res
 }
@@ -308,8 +308,8 @@ func (s *stream) reason() string {
 }
 
 // failed is a failed result with the wall time only.
-func failed(seconds int64) *harnessv1.Result {
-	return &harnessv1.Result{Status: harnessv1.Result_STATUS_FAILED, Usage: &harnessv1.Usage{Seconds: seconds}}
+func failed(seconds int64) *harnessv1alpha1.Result {
+	return &harnessv1alpha1.Result{Status: harnessv1alpha1.Result_STATUS_FAILED, Usage: &harnessv1alpha1.Usage{Seconds: seconds}}
 }
 
 // syncWriter makes the writes to w one at a time.
