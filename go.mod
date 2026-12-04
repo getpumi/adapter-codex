@@ -8,7 +8,7 @@ go 1.27.0
 toolchain go1.27.4
 
 require (
-	getpumi.dev/pumi/api v0.0.0-20261129012552-02853114e0ae
-	getpumi.dev/pumi/conformance v0.0.0-20261129012552-02853114e0ae
+	getpumi.dev/pumi/api v0.0.0-20261204220103-304a719db6e2
+	getpumi.dev/pumi/conformance v0.0.0-20261204220103-304a719db6e2
 	google.golang.org/protobuf v1.36.12
 )
