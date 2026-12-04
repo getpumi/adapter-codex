@@ -179,7 +179,8 @@ func TestTranslate(t *testing.T) {
 		want  string
 		shell bool
 	}{
-		"read only":      {caps(read, "src/**"), profile(`"."="read"`), false},
+		"read only":      {caps(read, "src/**"), profile(`"."="read"`), true},
+		"no kind":        {caps("src/**"), profile(`"."="read"`), false},
 		"edit":           {caps(read, edit, "src/**", "docs/*.md", "go.mod"), profile(`"."="write","docs/**"="write","src/**"="write"`), true},
 		"run":            {caps(run, "out/**"), profile(`"."="read","out/**"="write"`), true},
 		"leading glob":   {caps(edit, "*.go"), profile(`"."="write"`), true},

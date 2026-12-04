@@ -225,8 +225,11 @@ func hookConfig(command string) string {
 //   - Commands get no network: the model gateway is codex's, not theirs,
 //     and codex cannot limit them to the list's hosts.
 //   - Codex's shell tool is offered when the list has the kind that runs
-//     commands, or the edit kind, because with a model that codex has no
-//     metadata for its edits are apply_patch commands.
+//     commands, the edit kind or the read kind: with a model that codex has
+//     no metadata for its edits are apply_patch commands, and codex has no
+//     tool that reads a file other than its commands and view_image, so a
+//     role with only the read kind reads the workspace through the commands
+//     that the hook treats as read-only (getpumi/adapter-codex#7).
 func Translate(caps *harnessv1alpha1.Capabilities, sandbox Sandbox) []string {
 	codexDir := sandbox.Codex
 	p := NewPolicy("", caps)
@@ -260,7 +263,7 @@ func Translate(caps *harnessv1alpha1.Capabilities, sandbox Sandbox) []string {
 		"default_permissions=" + tomlString(profile),
 		"permissions." + profile + ".filesystem=" + filesystem,
 		"permissions." + profile + ".network.enabled=false",
-		fmt.Sprintf("features.shell_tool=%t", p.Run || p.Edit),
+		fmt.Sprintf("features.shell_tool=%t", p.Run || p.Edit || p.Read),
 	}
 }
 
