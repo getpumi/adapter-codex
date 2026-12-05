@@ -253,7 +253,7 @@ func pipeline(command string) ([]string, bool) {
 var readers = map[string]func(args []string) bool{
 	"cat": anyArgs, "head": anyArgs, "tail": anyArgs, "ls": anyArgs, "wc": anyArgs,
 	"nl": anyArgs, "pwd": anyArgs, "grep": anyArgs, "file": anyArgs, "stat": anyArgs,
-	"rg":   noneOf("--pre", "-z", "--search-zip"),
+	"rg":   noneOf("--pre", "-z", "--search-zip", "--hostname-bin"),
 	"find": noneOf("-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprint0", "-fprintf", "-fls"),
 	"sed":  sedPrints,
 	"git":  gitReads,
@@ -302,11 +302,33 @@ func sedPrints(args []string) bool {
 // gitReading are the git commands that gitReads allows.
 var gitReading = []string{"status", "diff", "log", "show", "ls-files", "grep", "rev-parse", "blame"}
 
+// gitRefused are the long options of git that write the output to a file,
+// run an external diff or run a pager program of the caller's choice.
+var gitRefused = []string{"--output", "--ext-diff", "--open-files-in-pager"}
+
 // gitReads allows a git command that only reads, with no option that
-// writes its output to a file or runs an external diff.
+// writes its output to a file, runs an external diff or opens the files in
+// a program. Git takes a long option in any unambiguous abbreviation, such
+// as --open for --open-files-in-pager, and a short option bundled with
+// others and with its value attached, such as -nOtouch, so it refuses
+// every prefix of a refused long option and every bundle of short options
+// that holds O (getpumi/adapter-codex#7 code review).
 func gitReads(args []string) bool {
 	if len(args) == 0 || !slices.Contains(gitReading, args[0]) {
 		return false
 	}
-	return noneOf("--output", "--ext-diff", "-O", "--open-files-in-pager")(args[1:])
+	for _, a := range args[1:] {
+		name, _, _ := strings.Cut(a, "=")
+		switch {
+		case a == "--":
+			return true
+		case strings.HasPrefix(name, "--") && len(name) > 2:
+			if slices.ContainsFunc(gitRefused, func(o string) bool { return strings.HasPrefix(o, name) }) {
+				return false
+			}
+		case strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "--") && strings.Contains(a, "O"):
+			return false
+		}
+	}
+	return true
 }
